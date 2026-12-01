@@ -1,4 +1,5 @@
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import AppRoutes from "./routes";
 import './index.css';
 
@@ -7,6 +8,7 @@ function App() {
     <>
       <AppRoutes></AppRoutes>
       <Analytics />
+      <SpeedInsights />
     </>
   );
 }
