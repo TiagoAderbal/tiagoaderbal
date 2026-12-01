@@ -10,6 +10,7 @@
     "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.5.2",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "bootstrap": "^5.3.3",
     "framer-motion": "^11.2.12",
     "qrcode.react": "4.2.0",
