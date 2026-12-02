@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { CONTEXT } from "../src/services/context/index.js";
-import { saveConversation } from "./saveQuestion.js";
+import { saveQuestion } from "./saveQuestion.js"
 
 const modelCooldowns = new Map();
 
@@ -95,12 +95,12 @@ export default async function handler(req, res) {
     return res.status(400).json({ type: "INVALID_INPUT" });
   }
 
+  void saveQuestion(question);
+
   if (isSuspicious(trimmed)) {
-    const answer = "Eu sou o ATLAS e estou aqui pra falar sobre o Tiago — carreira, projetos e tecnologias. Bora seguir por aí? 🙂";
-    void saveConversation(trimmed, answer);
     return res.status(200).json({
       type: "OK",
-      answer,
+      answer: "Eu sou o ATLAS e estou aqui pra falar sobre o Tiago — carreira, projetos e tecnologias. Bora seguir por aí? 🙂",
     });
   }
 
@@ -114,7 +114,6 @@ export default async function handler(req, res) {
 
     try {
       const answer = (await tryModel(model, trimmed)).replace(leakPatterns, "ATLAS");
-      void saveConversation(trimmed, answer);
 
       // O modelo usado não vai para o cliente: seria justamente o nome que o filtro esconde.
       return res.status(200).json({ type: "OK", answer });
@@ -139,16 +138,8 @@ export default async function handler(req, res) {
   console.error("[ATLAS] Todos os modelos falharam.", lastError);
 
   if (allRateLimited) {
-    void saveConversation(
-      trimmed,
-      `ERRO: RATE_LIMIT - ${lastError?.message || "Todos os modelos atingiram o limite de requisições."}`
-    );
     return res.status(200).json({ type: "RATE_LIMIT" });
   }
 
-  void saveConversation(
-    trimmed,
-    `ERRO: SERVER_ERROR - ${lastError?.message || "Não foi possível gerar uma resposta."}`
-  );
   return res.status(200).json({ type: "SERVER_ERROR" });
 }
