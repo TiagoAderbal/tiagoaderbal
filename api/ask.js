@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { CONTEXT } from "../src/services/context/index.js";
-import { saveQuestion } from "./saveQuestion.js"
+import { saveConversation } from "./saveQuestion.js";
 
 const modelCooldowns = new Map();
 
@@ -18,9 +18,9 @@ const ai = new GoogleGenAI({
 });
 
 const MODEL_FALLBACK_CHAIN = [
-  "gemini-3.1-flash-lite",
-  "gemini-3.5-flash",
-  "gemini-3-flash",
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
 ];
 
 const INJECTION_PATTERNS = [
@@ -65,6 +65,9 @@ async function tryModel(model, question) {
     config: {
       systemInstruction: CONTEXT,
       temperature: 0.75,
+      thinkingConfig: {
+        thinkingLevel: "LOW",
+      },
     },
   });
 
@@ -92,12 +95,12 @@ export default async function handler(req, res) {
     return res.status(400).json({ type: "INVALID_INPUT" });
   }
 
-  void saveQuestion(question);
-
   if (isSuspicious(trimmed)) {
+    const answer = "Eu sou o ATLAS e estou aqui pra falar sobre o Tiago — carreira, projetos e tecnologias. Bora seguir por aí? 🙂";
+    void saveConversation(trimmed, answer);
     return res.status(200).json({
       type: "OK",
-      answer: "Eu sou o ATLAS e estou aqui pra falar sobre o Tiago — carreira, projetos e tecnologias. Bora seguir por aí? 🙂",
+      answer,
     });
   }
 
@@ -111,6 +114,7 @@ export default async function handler(req, res) {
 
     try {
       const answer = (await tryModel(model, trimmed)).replace(leakPatterns, "ATLAS");
+      void saveConversation(trimmed, answer);
 
       // O modelo usado não vai para o cliente: seria justamente o nome que o filtro esconde.
       return res.status(200).json({ type: "OK", answer });
@@ -135,8 +139,16 @@ export default async function handler(req, res) {
   console.error("[ATLAS] Todos os modelos falharam.", lastError);
 
   if (allRateLimited) {
+    void saveConversation(
+      trimmed,
+      `ERRO: RATE_LIMIT - ${lastError?.message || "Todos os modelos atingiram o limite de requisições."}`
+    );
     return res.status(200).json({ type: "RATE_LIMIT" });
   }
 
+  void saveConversation(
+    trimmed,
+    `ERRO: SERVER_ERROR - ${lastError?.message || "Não foi possível gerar uma resposta."}`
+  );
   return res.status(200).json({ type: "SERVER_ERROR" });
 }

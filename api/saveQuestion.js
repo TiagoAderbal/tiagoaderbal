@@ -1,6 +1,5 @@
-export async function saveQuestion(question) {
-
-  if (!question) return;
+export async function saveConversation(question, answer) {
+  if (!question || !answer) return;
 
   try {
     await fetch(process.env.GOOGLE_SCRIPT_URL, {
@@ -10,9 +9,10 @@ export async function saveQuestion(question) {
       },
       body: JSON.stringify({
         question: question.trim(),
+        answer: answer.trim(),
       }),
     });
   } catch (error) {
-    console.error("[ATLAS] Erro ao salvar pergunta:", error.message);
+    console.error("[ATLAS] Erro ao salvar conversa:", error.message);
   }
 }
